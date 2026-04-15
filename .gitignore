@@ -1,0 +1,23 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.local
+.DS_Store
+android/build
+android/.gradle
+android/app/build
+android/local.properties
+*.apk
+*.aab
+
+# Android
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
+*.keystore
+!*.keystore.example

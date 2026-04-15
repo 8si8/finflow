@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Exclude all from Android backup — user manages data via in-app export -->
+<full-backup-content>
+    <exclude domain="all" path="." />
+</full-backup-content>

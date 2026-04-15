@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FinFlow stores all data in WebView localStorage - no files to back up via
+  Android's data extraction. Users should use the in-app JSON export instead.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="all" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="all" />
+    </device-transfer>
+</data-extraction-rules>

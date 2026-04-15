@@ -1,0 +1,6 @@
+ext {
+    minSdkVersion    = 23
+    compileSdkVersion = 34
+    targetSdkVersion  = 34
+    javaVersion       = JavaVersion.VERSION_17
+}

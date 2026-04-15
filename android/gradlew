@@ -1,0 +1,95 @@
+#!/bin/sh
+##
+## FinFlow — Gradle Wrapper Script (Unix)
+## Auto-downloads gradle-wrapper.jar on first run.
+##
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+WRAPPER_JAR="$SCRIPT_DIR/gradle/wrapper/gradle-wrapper.jar"
+WRAPPER_PROPS="$SCRIPT_DIR/gradle/wrapper/gradle-wrapper.properties"
+
+# ── Resolve JAVA_HOME ─────────────────────────────────────────────────────────
+if [ -z "$JAVA_HOME" ]; then
+  for candidate in \
+    "/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+    "/Applications/Android Studio.app/Contents/jre/Contents/Home" \
+    "$HOME/android-studio/jbr" \
+    "$HOME/android-studio/jre" \
+    "/usr/lib/jvm/java-17-openjdk-amd64" \
+    "/usr/lib/jvm/java-17-openjdk" \
+    "/usr/local/opt/openjdk@17"; do
+    if [ -d "$candidate" ] && [ -x "$candidate/bin/java" ]; then
+      export JAVA_HOME="$candidate"
+      break
+    fi
+  done
+fi
+
+JAVACMD="${JAVA_HOME:+$JAVA_HOME/bin/}java"
+
+# ── Download wrapper JAR if missing ──────────────────────────────────────────
+if [ ! -f "$WRAPPER_JAR" ]; then
+  echo "Downloading gradle-wrapper.jar..."
+  mkdir -p "$SCRIPT_DIR/gradle/wrapper"
+
+  # Extract Gradle version from properties file
+  GRADLE_VERSION=$(grep "distributionUrl" "$WRAPPER_PROPS" 2>/dev/null \
+    | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+  GRADLE_VERSION="${GRADLE_VERSION:-8.2.1}"
+
+  # Primary URL: official Gradle releases
+  JAR_URL="https://github.com/gradle/gradle/raw/v${GRADLE_VERSION}/gradle/wrapper/gradle-wrapper.jar"
+
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$JAR_URL" -o "$WRAPPER_JAR" 2>/dev/null || \
+    curl -fsSL "https://raw.githubusercontent.com/gradle/gradle/v${GRADLE_VERSION}/gradle/wrapper/gradle-wrapper.jar" \
+         -o "$WRAPPER_JAR" 2>/dev/null || true
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q "$JAR_URL" -O "$WRAPPER_JAR" 2>/dev/null || true
+  fi
+
+  # If download failed or JAR is empty, use Gradle's bootstrap mechanism
+  if [ ! -s "$WRAPPER_JAR" ]; then
+    echo "Note: Could not download wrapper JAR directly."
+    echo "Attempting alternative: downloading full Gradle distribution..."
+    DIST_URL="https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+    DIST_ZIP="$SCRIPT_DIR/gradle/wrapper/gradle-${GRADLE_VERSION}-bin.zip"
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL "$DIST_URL" -o "$DIST_ZIP"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -q "$DIST_URL" -O "$DIST_ZIP"
+    fi
+    if [ -f "$DIST_ZIP" ]; then
+      # Extract just the wrapper jar from the zip
+      unzip -p "$DIST_ZIP" "gradle-${GRADLE_VERSION}/lib/plugins/gradle-wrapper-*.jar" \
+        > "$WRAPPER_JAR" 2>/dev/null || \
+      unzip -o "$DIST_ZIP" "gradle-${GRADLE_VERSION}/lib/gradle-wrapper.jar" \
+        -d "$SCRIPT_DIR/gradle/wrapper/" 2>/dev/null || true
+      rm -f "$DIST_ZIP"
+    fi
+  fi
+
+  if [ ! -s "$WRAPPER_JAR" ]; then
+    echo ""
+    echo "ERROR: Could not obtain gradle-wrapper.jar."
+    echo ""
+    echo "Manual fix — run one of these:"
+    echo "  # Option 1: install Gradle manually"
+    echo "  brew install gradle   # Mac"
+    echo "  sudo apt install gradle  # Ubuntu"
+    echo ""
+    echo "  # Option 2: use npx cap open android (requires Android Studio)"
+    echo "  npx cap open android"
+    echo "  # Then Build → Build APK in Android Studio"
+    exit 1
+  fi
+  echo "gradle-wrapper.jar ready."
+fi
+
+# ── Execute Gradle ─────────────────────────────────────────────────────────────
+exec "$JAVACMD" \
+  -classpath "$WRAPPER_JAR" \
+  "-Dorg.gradle.appname=$0" \
+  org.gradle.wrapper.GradleWrapperMain \
+  "$@"
